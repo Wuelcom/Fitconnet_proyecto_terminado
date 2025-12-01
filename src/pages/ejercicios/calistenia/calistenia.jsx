@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import "./calistenia.css";
 
 export default function Calistenia() {
@@ -26,18 +26,29 @@ export default function Calistenia() {
     imagen: "",
   });
 
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('calistenia_ejercicios');
+      if (saved) setExercises(JSON.parse(saved));
+    } catch {}
+  }, []);
+
   const handleChange = (e) => {
     setNuevo({ ...nuevo, [e.target.id]: e.target.value });
   };
 
   const agregarEjercicio = () => {
-    if (nuevo.nombre && nuevo.descripcion && nuevo.imagen) {
-      setExercises([...exercises, nuevo]);
-      setNuevo({ nombre: "", descripcion: "", imagen: "" });
-      setShowModal(false);
-    } else {
-      alert("Por favor completa todos los campos.");
+    if (!nuevo.nombre || !nuevo.descripcion) {
+      alert("Por favor completa nombre y descripción.");
+      return;
     }
+    const imagen = nuevo.imagen || "https://cdn-icons-png.flaticon.com/512/1041/1041882.png";
+    const item = { nombre: nuevo.nombre, descripcion: nuevo.descripcion, imagen };
+    const lista = [...exercises, item];
+    setExercises(lista);
+    try { localStorage.setItem('calistenia_ejercicios', JSON.stringify(lista)); } catch {}
+    setNuevo({ nombre: "", descripcion: "", imagen: "" });
+    setShowModal(false);
   };
 
   return (
@@ -98,7 +109,7 @@ export default function Calistenia() {
       </main>
 
       {showModal && (
-        <div id="modal" className="modal">
+        <div id="modal" className="modal open">
           <div className="modal-content">
             <h2>Agregar Nuevo Ejercicio</h2>
 

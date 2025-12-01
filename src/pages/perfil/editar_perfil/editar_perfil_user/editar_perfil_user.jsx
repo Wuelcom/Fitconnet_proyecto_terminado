@@ -1,9 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import "./editar_perfil_user.css";
+import "../../user/perfil.css";
 
 const EditarPerfil = () => {
   const navigate = useNavigate();
+  const goToHome = () => navigate("/");
+  const goToServicios = () => navigate("/");
+  const goToPlanes = () => navigate("/");
+  const goToContacto = () => navigate("/");
   const [formData, setFormData] = useState({
     username: "",
     gender: "otro",
@@ -26,6 +31,16 @@ const EditarPerfil = () => {
   const [isVerified, setIsVerified] = useState(false);
   const [password, setPassword] = useState("");
   const [verifyError, setVerifyError] = useState("");
+  const logout = () => { localStorage.removeItem("token"); navigate("/login"); };
+  const deleteAccount = async () => {
+    const confirmDel = window.confirm("¿Seguro que deseas eliminar tu cuenta? Esta acción es permanente.");
+    if (!confirmDel) return;
+    const token = localStorage.getItem("token");
+    try {
+      const resp = await fetch("http://localhost:8000/api/usuarios/me", { method: "DELETE", headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      if (resp.ok) { localStorage.removeItem("token"); localStorage.removeItem("perfil"); navigate("/register"); } else { let msg = "No se pudo eliminar la cuenta."; try { const data = await resp.json(); msg = data?.message || msg; } catch {} alert(msg); }
+    } catch (e) { alert("Error de red al eliminar la cuenta."); }
+  };
 
   const handleChange = (e) => {
     setFormData({
@@ -56,6 +71,54 @@ const EditarPerfil = () => {
     if (imc < 30) return "Sobrepeso";
     return "Obesidad";
   };
+
+  useEffect(() => {
+    const token = localStorage.getItem("token");
+    const correoLS = localStorage.getItem("correo");
+    (async () => {
+      try {
+        let data = null;
+        if (token) {
+          const resp = await fetch("http://localhost:8000/api/usuarios/me", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (resp.ok) data = await resp.json();
+        }
+        if (!data && correoLS) {
+          const respByEmail = await fetch(
+            `http://localhost:8000/api/usuarios/by-email?correo=${encodeURIComponent(correoLS)}`
+          );
+          if (respByEmail.ok) data = await respByEmail.json();
+        }
+        if (!data) {
+          const local = localStorage.getItem("perfil");
+          if (local) data = JSON.parse(local);
+        }
+        if (!data) return;
+
+        const mapGenero = (g) => {
+          if (!g) return "otro";
+          const s = String(g).toLowerCase();
+          if (s === "m" || s.startsWith("masc")) return "masculino";
+          if (s === "f" || s.startsWith("fem")) return "femenino";
+          return "otro";
+        };
+        setFormData((prev) => ({
+          ...prev,
+          username: data?.nombre || prev.username || "",
+          email: data?.correo || prev.email || "",
+          gender: mapGenero(data?.genero),
+          weight: data?.peso ?? prev.weight ?? "",
+          height: data?.altura ?? prev.height ?? "",
+          age: data?.edad ?? prev.age ?? "",
+          sleep: data?.horas_dormir ?? prev.sleep ?? "",
+          water: data?.vasos_agua ?? prev.water ?? "",
+        }));
+      } catch (err) {
+        // silent fallback
+      }
+    })();
+  }, []);
 
   const verifyPassword = async () => {
     setVerifyError("");
@@ -121,13 +184,24 @@ const EditarPerfil = () => {
   };
 
   return (
-    <div className="container">
-      <div className="header">
-        <h1>✏️ Editar Perfil</h1>
-        <button className="btn-back" onClick={() => window.history.back()}>
-          ← Volver
-        </button>
-      </div>
+    <>
+      <header className="section1">
+        <div className="menu-container">
+          <div className="menu-button">☰</div>
+        </div>
+        <img src="/img/logo.png" className="logo" alt="Logo Fitconnet" />
+        <div className="center-buttons">
+          <button onClick={goToHome}>Inicio</button>
+          <button onClick={goToServicios}>Nuestros Servicios</button>
+          <button onClick={goToPlanes}>Nuestros Planes</button>
+          <button onClick={goToContacto}>Contacto</button>
+        </div>
+        <div className="right-buttons">
+          <button onClick={logout}>Cerrar Sesión</button>
+          <button onClick={deleteAccount}>Eliminar Cuenta</button>
+        </div>
+      </header>
+      <div className="container">
 
       {success && (
         <div id="successMessage" className="success-message">
@@ -157,7 +231,9 @@ const EditarPerfil = () => {
         </div>
       )}
 
+      <div className="main-card">
       <form id="editProfileForm" onSubmit={handleSubmit}>
+        <div className="sub-card">
         <div className="profile-section">
           <div className="profile-photo">
             <div className="photo-container">
@@ -224,7 +300,9 @@ const EditarPerfil = () => {
             </div>
           </div>
         </div>
+        </div>
 
+        <div className="sub-card">
         <div className="form-section">
           <h2 className="section-title">🏋️ Estadísticas de Entrenamiento</h2>
           <div className="stats-grid">
@@ -263,7 +341,9 @@ const EditarPerfil = () => {
             ))}
           </div>
         </div>
+        </div>
 
+        <div className="sub-card">
         <div className="form-section">
           <h2 className="section-title">📊 Índice de Masa Corporal (IMC)</h2>
           <div className="imc-section">
@@ -279,7 +359,9 @@ const EditarPerfil = () => {
             </div>
           </div>
         </div>
+        </div>
 
+        <div className="sub-card">
         <div className="form-section">
           <h2 className="section-title">📝 Información Adicional</h2>
           <div className="form-group full-width">
@@ -301,6 +383,7 @@ const EditarPerfil = () => {
             ></textarea>
           </div>
         </div>
+        </div>
 
         <div className="actions">
           <button
@@ -315,55 +398,10 @@ const EditarPerfil = () => {
           </button>
         </div>
       </form>
-    </div>
+      </div>
+      </div>
+      </>
   );
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    const correoLS = localStorage.getItem("correo");
-    (async () => {
-      try {
-        let data = null;
-        if (token) {
-          const resp = await fetch("http://localhost:8000/api/usuarios/me", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (resp.ok) data = await resp.json();
-        }
-        if (!data && correoLS) {
-          const respByEmail = await fetch(
-            `http://localhost:8000/api/usuarios/by-email?correo=${encodeURIComponent(correoLS)}`
-          );
-          if (respByEmail.ok) data = await respByEmail.json();
-        }
-        if (!data) {
-          const local = localStorage.getItem("perfil");
-          if (local) data = JSON.parse(local);
-        }
-        if (!data) return;
-
-        const mapGenero = (g) => {
-          if (!g) return "otro";
-          const s = String(g).toLowerCase();
-          if (s === "m" || s.startsWith("masc")) return "masculino";
-          if (s === "f" || s.startsWith("fem")) return "femenino";
-          return "otro";
-        };
-        setFormData((prev) => ({
-          ...prev,
-          username: data?.nombre || prev.username || "",
-          email: data?.correo || prev.email || "",
-          gender: mapGenero(data?.genero),
-          weight: data?.peso ?? prev.weight ?? "",
-          height: data?.altura ?? prev.height ?? "",
-          age: data?.edad ?? prev.age ?? "",
-          sleep: data?.horas_dormir ?? prev.sleep ?? "",
-          water: data?.vasos_agua ?? prev.water ?? "",
-        }));
-      } catch (err) {
-        // silent fallback
-      }
-    })();
-  }, []);
 };
 
 export default EditarPerfil;

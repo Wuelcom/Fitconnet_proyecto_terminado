@@ -4,6 +4,7 @@ import './Registro.css';
 
 export default function Registro() {
   const navigate = useNavigate();
+  const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
   const [form, setForm] = useState({
     nombre: "",
     correo: "",
@@ -28,7 +29,7 @@ export default function Registro() {
     setError("");
     setExito("");
     try {
-      const response = await fetch("http://localhost:8000/api/usuarios/", {
+      const response = await fetch(`${API_URL}/api/usuarios/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(form),
@@ -54,7 +55,8 @@ export default function Registro() {
       });
       navigate("/login");
     } catch (err) {
-      setError(err.message);
+      const isNetwork = String(err?.message || '').toLowerCase().includes('failed to fetch');
+      setError(isNetwork ? "No se pudo conectar con el servidor. Verifica el backend y tu conexión." : err.message);
       console.error("Error en registro:", err);
     }
   };

@@ -15,6 +15,12 @@ export default function Navbar() {
   if (hideOnServices.some(prefix => location.pathname.startsWith(prefix))) {
     return null;
   }
+  if (location.pathname.startsWith('/editar_perfil')) {
+    return null;
+  }
+  if (location.pathname.startsWith('/compras')) {
+    return null;
+  }
 
   const handleLogout = () => {
     localStorage.removeItem("token");
