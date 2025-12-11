@@ -1,14 +1,131 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import "./editar_perfil_user.css";
-import "../../user/perfil.css";
+
+// --- Components ---
+
+const Header = ({ onLogout, onDeleteAccount }) => {
+  const navigate = useNavigate();
+  return (
+    <header className="edit-profile-header">
+      <img src="/img/logo.png" className="header-logo" alt="FitConnect Logo" />
+      <nav className="header-nav">
+        <button className="nav-btn" onClick={() => navigate("/")}>Inicio</button>
+        <button className="nav-btn" onClick={() => navigate("/dashboard")}>Dashboard</button>
+        <button className="nav-btn" onClick={() => navigate("/compras")}>Planes</button>
+        <button className="nav-btn" onClick={onLogout}>Cerrar Sesión</button>
+        <button className="nav-btn danger" onClick={onDeleteAccount}>Eliminar Cuenta</button>
+      </nav>
+    </header>
+  );
+};
+
+const ProfilePhotoSection = ({ profileImg, onPhotoChange }) => {
+  const fileInputRef = useRef(null);
+
+  return (
+    <div className="profile-photo-wrapper">
+      <div className="photo-circle">
+        {profileImg ? (
+          <img src={profileImg} alt="Perfil" />
+        ) : (
+          <span className="photo-placeholder">👤</span>
+        )}
+      </div>
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={onPhotoChange}
+        accept="image/*"
+        style={{ display: "none" }}
+      />
+      <button 
+        type="button" 
+        className="btn-upload"
+        onClick={() => fileInputRef.current.click()}
+      >
+        📷 Cambiar Foto
+      </button>
+    </div>
+  );
+};
+
+const InputField = ({ label, id, type = "text", value, onChange, options }) => (
+  <div className="input-group">
+    <label htmlFor={id}>{label}</label>
+    {type === "select" ? (
+      <select id={id} value={value} onChange={onChange}>
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    ) : type === "textarea" ? (
+      <textarea id={id} value={value} onChange={onChange} rows="4" />
+    ) : (
+      <input type={type} id={id} value={value} onChange={onChange} />
+    )}
+  </div>
+);
+
+const StatsCard = ({ icon, label, value }) => (
+  <div className="stat-card">
+    <div className="stat-icon">{icon}</div>
+    <div className="stat-info">
+      <h4>{value}</h4>
+      <p>{label}</p>
+    </div>
+  </div>
+);
+
+const VerifyModal = ({ isOpen, password, setPassword, error, onVerify, onCancel }) => {
+  if (!isOpen) return null;
+  return (
+    <div className="modal-overlay">
+      <div className="modal-content">
+        <h3>🔒 Verificación de Seguridad</h3>
+        <p>Por favor, ingresa tu contraseña para editar tu perfil.</p>
+        <input
+          type="password"
+          placeholder="Tu contraseña"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+        {error && <p style={{ color: "#ef4444", marginBottom: "10px" }}>{error}</p>}
+        <div style={{ display: "flex", gap: "10px", justifyContent: "center" }}>
+          <button className="btn-cancel" onClick={onCancel}>Cancelar</button>
+          <button className="btn-save" onClick={onVerify}>Verificar</button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const SuccessToast = ({ message }) => (
+  <div style={{
+    position: 'fixed',
+    bottom: '20px',
+    right: '20px',
+    background: '#10b981',
+    color: 'white',
+    padding: '15px 25px',
+    borderRadius: '10px',
+    boxShadow: '0 5px 15px rgba(0,0,0,0.3)',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    zIndex: 1000,
+    animation: 'slideIn 0.3s ease-out'
+  }}>
+    <span>✓</span> {message}
+  </div>
+);
+
+// --- Main Component ---
 
 const EditarPerfil = () => {
   const navigate = useNavigate();
-  const goToHome = () => navigate("/");
-  const goToServicios = () => navigate("/");
-  const goToPlanes = () => navigate("/");
-  const goToContacto = () => navigate("/");
   const [formData, setFormData] = useState({
     username: "",
     gender: "otro",
@@ -27,26 +144,65 @@ const EditarPerfil = () => {
   });
 
   const [profileImg, setProfileImg] = useState(null);
-  const [success, setSuccess] = useState(false);
   const [isVerified, setIsVerified] = useState(false);
   const [password, setPassword] = useState("");
   const [verifyError, setVerifyError] = useState("");
-  const logout = () => { localStorage.removeItem("token"); navigate("/login"); };
-  const deleteAccount = async () => {
-    const confirmDel = window.confirm("¿Seguro que deseas eliminar tu cuenta? Esta acción es permanente.");
-    if (!confirmDel) return;
-    const token = localStorage.getItem("token");
-    try {
-      const resp = await fetch("http://localhost:8000/api/usuarios/me", { method: "DELETE", headers: token ? { Authorization: `Bearer ${token}` } : {} });
-      if (resp.ok) { localStorage.removeItem("token"); localStorage.removeItem("perfil"); navigate("/register"); } else { let msg = "No se pudo eliminar la cuenta."; try { const data = await resp.json(); msg = data?.message || msg; } catch {} alert(msg); }
-    } catch (e) { alert("Error de red al eliminar la cuenta."); }
-  };
+  const [showSuccess, setShowSuccess] = useState(false);
+
+  // Load Data
+  useEffect(() => {
+    const loadData = async () => {
+      const token = localStorage.getItem("token");
+      const correoLS = localStorage.getItem("correo");
+      let data = null;
+
+      try {
+        if (token) {
+          const resp = await fetch("http://localhost:8000/api/usuarios/me", {
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (resp.ok) data = await resp.json();
+        }
+        
+        if (!data && correoLS) {
+          const resp = await fetch(`http://localhost:8000/api/usuarios/by-email?correo=${encodeURIComponent(correoLS)}`);
+          if (resp.ok) data = await resp.json();
+        }
+
+        if (!data) {
+          const local = localStorage.getItem("perfil");
+          if (local) data = JSON.parse(local);
+        }
+
+        if (data) {
+          const mapGender = (g) => {
+            const s = String(g || "").toLowerCase();
+            if (s === "m" || s.startsWith("masc")) return "masculino";
+            if (s === "f" || s.startsWith("fem")) return "femenino";
+            return "otro";
+          };
+
+          setFormData(prev => ({
+            ...prev,
+            username: data.nombre || prev.username,
+            email: data.correo || prev.email,
+            gender: mapGender(data.genero),
+            weight: data.peso || prev.weight,
+            height: data.altura || prev.height,
+            age: data.edad || prev.age,
+            sleep: data.horas_dormir || prev.sleep,
+            water: data.vasos_agua || prev.water,
+          }));
+        }
+      } catch (err) {
+        console.error("Error loading profile:", err);
+      }
+    };
+    loadData();
+  }, []);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.id]: e.target.value,
-    });
+    setFormData({ ...formData, [e.target.id]: e.target.value });
   };
 
   const handlePhotoChange = (e) => {
@@ -58,109 +214,61 @@ const EditarPerfil = () => {
     }
   };
 
-  const calcularIMC = () => {
-    const alturaMetros = formData.height / 100;
-    const imc = formData.weight / (alturaMetros * alturaMetros);
-    return imc.toFixed(2);
+  const calculateIMC = () => {
+    const h = parseFloat(formData.height) / 100;
+    const w = parseFloat(formData.weight);
+    if (!h || !w) return { value: "0.00", category: "N/A" };
+    
+    const imc = (w / (h * h)).toFixed(2);
+    let category = "Obesidad";
+    if (imc < 18.5) category = "Bajo peso";
+    else if (imc < 25) category = "Peso Normal";
+    else if (imc < 30) category = "Sobrepeso";
+    
+    return { value: imc, category };
   };
-
-  const categoriaIMC = () => {
-    const imc = calcularIMC();
-    if (imc < 18.5) return "Bajo peso";
-    if (imc < 25) return "Peso Normal";
-    if (imc < 30) return "Sobrepeso";
-    return "Obesidad";
-  };
-
-  useEffect(() => {
-    const token = localStorage.getItem("token");
-    const correoLS = localStorage.getItem("correo");
-    (async () => {
-      try {
-        let data = null;
-        if (token) {
-          const resp = await fetch("http://localhost:8000/api/usuarios/me", {
-            headers: { Authorization: `Bearer ${token}` },
-          });
-          if (resp.ok) data = await resp.json();
-        }
-        if (!data && correoLS) {
-          const respByEmail = await fetch(
-            `http://localhost:8000/api/usuarios/by-email?correo=${encodeURIComponent(correoLS)}`
-          );
-          if (respByEmail.ok) data = await respByEmail.json();
-        }
-        if (!data) {
-          const local = localStorage.getItem("perfil");
-          if (local) data = JSON.parse(local);
-        }
-        if (!data) return;
-
-        const mapGenero = (g) => {
-          if (!g) return "otro";
-          const s = String(g).toLowerCase();
-          if (s === "m" || s.startsWith("masc")) return "masculino";
-          if (s === "f" || s.startsWith("fem")) return "femenino";
-          return "otro";
-        };
-        setFormData((prev) => ({
-          ...prev,
-          username: data?.nombre || prev.username || "",
-          email: data?.correo || prev.email || "",
-          gender: mapGenero(data?.genero),
-          weight: data?.peso ?? prev.weight ?? "",
-          height: data?.altura ?? prev.height ?? "",
-          age: data?.edad ?? prev.age ?? "",
-          sleep: data?.horas_dormir ?? prev.sleep ?? "",
-          water: data?.vasos_agua ?? prev.water ?? "",
-        }));
-      } catch (err) {
-        // silent fallback
-      }
-    })();
-  }, []);
 
   const verifyPassword = async () => {
     setVerifyError("");
     const correo = localStorage.getItem("correo");
     if (!correo) {
-      setVerifyError("No se encontró el correo del usuario.");
+      setVerifyError("No se encontró sesión activa.");
       return;
     }
+
     try {
       const resp = await fetch("http://localhost:8000/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ correo, contrasena: password }),
       });
+      
       if (!resp.ok) throw new Error("Contraseña incorrecta");
       setIsVerified(true);
     } catch (err) {
-      setVerifyError(err.message || "Contraseña incorrecta");
+      setVerifyError(err.message);
     }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    // Guardar cambios en backend con token
     const token = localStorage.getItem("token");
     const correo = localStorage.getItem("correo");
     const payload = { correo, ...formData };
 
+    let saved = false;
     const endpoints = [
-      { url: "http://localhost:8000/api/usuarios/me", method: "PUT", auth: true },
-      { url: "http://localhost:8000/api/usuarios/", method: "PUT", auth: true },
-      { url: "http://localhost:8000/api/usuarios/update", method: "PUT", auth: true },
+      "http://localhost:8000/api/usuarios/me",
+      "http://localhost:8000/api/usuarios/update"
     ];
 
-    let saved = false;
-    for (const ep of endpoints) {
+    for (const url of endpoints) {
       try {
-        const resp = await fetch(ep.url, {
-          method: ep.method,
+        const resp = await fetch(url, {
+          method: "PUT",
           headers: {
             "Content-Type": "application/json",
-            ...(ep.auth && token ? { Authorization: `Bearer ${token}` } : {}),
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
           },
           body: JSON.stringify(payload),
         });
@@ -168,239 +276,134 @@ const EditarPerfil = () => {
           saved = true;
           break;
         }
-      } catch (err) {
-        // intentar siguiente endpoint
-      }
+      } catch (e) { console.warn("API fail:", e); }
     }
 
-    // Fallback local si la API no responde
     if (!saved) {
       localStorage.setItem("perfil", JSON.stringify(payload));
     }
 
-    setSuccess(true);
-    setTimeout(() => setSuccess(false), 3000);
-    console.log("Datos guardados:", payload);
+    setShowSuccess(true);
+    setTimeout(() => setShowSuccess(false), 3000);
   };
+
+  const handleLogout = () => {
+    localStorage.removeItem("token");
+    navigate("/login");
+  };
+
+  const handleDeleteAccount = async () => {
+    if (!window.confirm("¿Estás seguro? Esta acción no se puede deshacer.")) return;
+    const token = localStorage.getItem("token");
+    try {
+      await fetch("http://localhost:8000/api/usuarios/me", {
+        method: "DELETE",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      });
+      localStorage.clear();
+      navigate("/register");
+    } catch (e) {
+      alert("Error al eliminar cuenta");
+    }
+  };
+
+  const imcData = calculateIMC();
 
   return (
     <>
-      <header className="section1">
-        <div className="menu-container">
-          <div className="menu-button">☰</div>
-        </div>
-        <img src="/img/logo.png" className="logo" alt="Logo Fitconnet" />
-        <div className="center-buttons">
-          <button onClick={goToHome}>Inicio</button>
-          <button onClick={goToServicios}>Nuestros Servicios</button>
-          <button onClick={goToPlanes}>Nuestros Planes</button>
-          <button onClick={goToContacto}>Contacto</button>
-        </div>
-        <div className="right-buttons">
-          <button onClick={logout}>Cerrar Sesión</button>
-          <button onClick={deleteAccount}>Eliminar Cuenta</button>
-        </div>
-      </header>
-      <div className="container">
+      <Header onLogout={handleLogout} onDeleteAccount={handleDeleteAccount} />
+      
+      <div className="edit-profile-container">
+        <VerifyModal 
+          isOpen={!isVerified} 
+          password={password}
+          setPassword={setPassword}
+          error={verifyError}
+          onVerify={verifyPassword}
+          onCancel={() => window.history.back()}
+        />
 
-      {success && (
-        <div id="successMessage" className="success-message">
-          <span>✓</span>
-          <span>Perfil actualizado exitosamente</span>
-        </div>
-      )}
+        <form onSubmit={handleSubmit} className="edit-profile-card">
+          <ProfilePhotoSection profileImg={profileImg} onPhotoChange={handlePhotoChange} />
 
-      {!isVerified && (
-        <div className="verify-overlay">
-          <div className="verify-modal">
-            <h3>Verifica tu contraseña</h3>
-            <p>Para editar tu perfil, ingresa tu contraseña.</p>
-            <input
-              type="password"
-              placeholder="Contraseña"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              style={{ width: "100%", marginTop: 10, padding: 12, background: "#3a3a3a", border: "2px solid #4a4a4a", color: "#fff", borderRadius: 10 }}
-            />
-            {verifyError && <div className="verify-error">{verifyError}</div>}
-            <div className="verify-actions">
-              <button className="btn-cancel" onClick={() => window.history.back()}>Cancelar</button>
-              <button className="btn-save" type="button" onClick={async () => { await verifyPassword(); }}>Verificar</button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      <div className="main-card">
-      <form id="editProfileForm" onSubmit={handleSubmit}>
-        <div className="sub-card">
-        <div className="profile-section">
-          <div className="profile-photo">
-            <div className="photo-container">
-              {profileImg ? (
-                <img id="profileImg" src={profileImg} alt="Foto de perfil" />
-              ) : (
-                <div id="photoPlaceholder" className="photo-placeholder">
-                  👤
-                </div>
-              )}
-            </div>
-            <input
-              type="file"
-              id="photoInput"
-              accept="image/*"
-              style={{ display: "none" }}
-              onChange={handlePhotoChange}
-            />
-            <button
-              type="button"
-              className="btn-change-photo"
-              onClick={() => document.getElementById("photoInput").click()}
-            >
-              📷 Cambiar Foto
-            </button>
-            <div className="verified-badge">✓ Verificado</div>
-          </div>
-
-          <div className="form-section">
-            <h2 className="section-title">👤 Datos Personales</h2>
+          <div className="section-content">
+            <h2 className="section-title">👤 Información Personal</h2>
             <div className="form-grid">
-              {[
-                { id: "username", label: "Nombre de Usuario", type: "text" },
-                { id: "gender", label: "Género", type: "select" },
-                { id: "weight", label: "Peso (kg)", type: "number" },
-                { id: "height", label: "Altura (cm)", type: "number" },
-                { id: "age", label: "Edad", type: "number" },
-                { id: "sleep", label: "Horas de Dormir", type: "number" },
-                { id: "water", label: "Vasos de Agua al Día", type: "number" },
-                { id: "email", label: "Email", type: "email" },
-              ].map((item) => (
-                <div className="form-group" key={item.id}>
-                  <label>{item.label}</label>
-                  {item.type === "select" ? (
-                    <select
-                      id="gender"
-                      value={formData.gender}
-                      onChange={handleChange}
-                    >
-                      <option value="masculino">Masculino</option>
-                      <option value="femenino">Femenino</option>
-                      <option value="otro">Otro</option>
-                    </select>
-                  ) : (
-                    <input
-                      type={item.type}
-                      id={item.id}
-                      value={formData[item.id]}
-                      onChange={handleChange}
-                    />
-                  )}
-                </div>
-              ))}
+              <InputField id="username" label="Nombre de Usuario" value={formData.username} onChange={handleChange} />
+              <InputField 
+                id="gender" 
+                label="Género" 
+                type="select" 
+                value={formData.gender} 
+                onChange={handleChange}
+                options={[
+                  { value: "masculino", label: "Masculino" },
+                  { value: "femenino", label: "Femenino" },
+                  { value: "otro", label: "Otro" }
+                ]}
+              />
+              <InputField id="email" label="Correo Electrónico" type="email" value={formData.email} onChange={handleChange} />
+              <InputField id="age" label="Edad" type="number" value={formData.age} onChange={handleChange} />
             </div>
           </div>
-        </div>
-        </div>
 
-        <div className="sub-card">
-        <div className="form-section">
-          <h2 className="section-title">🏋️ Estadísticas de Entrenamiento</h2>
-          <div className="stats-grid">
-            {[
-              { icon: "🔥", label: "Racha de días", value: formData.streak },
-              { icon: "🔁", label: "Repeticiones", value: formData.reps },
-              { icon: "🎯", label: "Logros alcanzados", value: formData.achievements },
-              { icon: "⏱️", label: "Horas de práctica", value: `${formData.hours}h` },
-            ].map((stat, i) => (
-              <div className="stat-card" key={i}>
-                <div className="stat-icon">{stat.icon}</div>
-                <div className="stat-info">
-                  <h3>{stat.value}</h3>
-                  <p>{stat.label}</p>
-                </div>
-              </div>
-            ))}
+          <div className="section-content">
+            <h2 className="section-title">⚖️ Medidas y Salud</h2>
+            <div className="form-grid">
+              <InputField id="weight" label="Peso (kg)" type="number" value={formData.weight} onChange={handleChange} />
+              <InputField id="height" label="Altura (cm)" type="number" value={formData.height} onChange={handleChange} />
+              <InputField id="sleep" label="Horas de sueño" type="number" value={formData.sleep} onChange={handleChange} />
+              <InputField id="water" label="Vasos de agua" type="number" value={formData.water} onChange={handleChange} />
+            </div>
           </div>
 
-          <div className="form-grid" style={{ marginTop: 20 }}>
-            {[
-              { id: "streak", label: "Editar Racha" },
-              { id: "reps", label: "Editar Repeticiones" },
-              { id: "achievements", label: "Editar Logros" },
-              { id: "hours", label: "Editar Horas (minutos)" },
-            ].map((item) => (
-              <div className="form-group" key={item.id}>
-                <label>{item.label}</label>
-                <input
-                  type="number"
-                  id={item.id}
-                  value={formData[item.id]}
-                  onChange={handleChange}
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-        </div>
-
-        <div className="sub-card">
-        <div className="form-section">
-          <h2 className="section-title">📊 Índice de Masa Corporal (IMC)</h2>
-          <div className="imc-section">
-            <div className="imc-display">
-              <div className="imc-value">{calcularIMC()}</div>
-              <div className="imc-label">Tu IMC actual</div>
-              <div
-                className="imc-label"
-                style={{ color: "#7c3aed", fontSize: "16px", marginTop: "10px" }}
-              >
-                {categoriaIMC()}
+          <div className="section-content">
+            <h2 className="section-title">📊 Estado Físico</h2>
+            <div className="imc-container">
+              <p>Tu Índice de Masa Corporal</p>
+              <div className="imc-value">{imcData.value}</div>
+              <div className="imc-category" style={{ 
+                background: imcData.category === "Peso Normal" ? "rgba(16, 185, 129, 0.2)" : "rgba(239, 68, 68, 0.2)",
+                color: imcData.category === "Peso Normal" ? "#10b981" : "#ef4444"
+              }}>
+                {imcData.category}
               </div>
             </div>
           </div>
-        </div>
-        </div>
 
-        <div className="sub-card">
-        <div className="form-section">
-          <h2 className="section-title">📝 Información Adicional</h2>
-          <div className="form-group full-width">
-            <label>Objetivos</label>
-            <textarea
-              id="goals"
-              value={formData.goals}
-              onChange={handleChange}
-              placeholder="Describe tus objetivos de fitness..."
-            ></textarea>
+          <div className="section-content">
+            <h2 className="section-title">🏆 Estadísticas (Editables)</h2>
+            <div className="stats-grid">
+              <StatsCard icon="🔥" label="Racha actual" value={formData.streak} />
+              <StatsCard icon="🔁" label="Repeticiones" value={formData.reps} />
+              <StatsCard icon="🎯" label="Logros" value={formData.achievements} />
+              <StatsCard icon="⏱️" label="Horas" value={`${formData.hours}h`} />
+            </div>
+            <div className="form-grid">
+              <InputField id="streak" label="Racha (días)" type="number" value={formData.streak} onChange={handleChange} />
+              <InputField id="reps" label="Repeticiones totales" type="number" value={formData.reps} onChange={handleChange} />
+              <InputField id="achievements" label="Logros desbloqueados" type="number" value={formData.achievements} onChange={handleChange} />
+              <InputField id="hours" label="Tiempo entrenando (min)" type="number" value={formData.hours} onChange={handleChange} />
+            </div>
           </div>
-          <div className="form-group full-width">
-            <label>Notas</label>
-            <textarea
-              id="notes"
-              value={formData.notes}
-              onChange={handleChange}
-              placeholder="Notas adicionales..."
-            ></textarea>
-          </div>
-        </div>
-        </div>
 
-        <div className="actions">
-          <button
-            type="button"
-            className="btn-cancel"
-            onClick={() => window.history.back()}
-          >
-            Cancelar
-          </button>
-          <button type="submit" className="btn-save">
-            💾 Guardar Cambios
-          </button>
-        </div>
-      </form>
+          <div className="section-content">
+            <h2 className="section-title">📝 Notas y Objetivos</h2>
+            <div className="form-grid">
+              <InputField id="goals" label="Mis Objetivos" type="textarea" value={formData.goals} onChange={handleChange} />
+              <InputField id="notes" label="Notas Personales" type="textarea" value={formData.notes} onChange={handleChange} />
+            </div>
+          </div>
+
+          <div className="action-buttons">
+            <button type="button" className="btn-cancel" onClick={() => window.history.back()}>Cancelar</button>
+            <button type="submit" className="btn-save">Guardar Cambios</button>
+          </div>
+        </form>
       </div>
-      </div>
-      </>
+
+      {showSuccess && <SuccessToast message="Perfil actualizado correctamente" />}
+    </>
   );
 };
 
