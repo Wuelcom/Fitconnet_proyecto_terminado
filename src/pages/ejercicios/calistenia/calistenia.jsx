@@ -51,6 +51,14 @@ export default function Calistenia() {
     setShowModal(false);
   };
 
+  const borrarEjercicio = (index) => {
+    if (window.confirm("¿Estás seguro de que quieres borrar este ejercicio?")) {
+      const lista = exercises.filter((_, i) => i !== index);
+      setExercises(lista);
+      try { localStorage.setItem('calistenia_ejercicios', JSON.stringify(lista)); } catch {}
+    }
+  };
+
   return (
     <div className="calistenia-page">
       <header>
@@ -103,6 +111,9 @@ export default function Calistenia() {
               <img src={ejer.imagen} alt={ejer.nombre} />
               <h3>{ejer.nombre}</h3>
               <p>{ejer.descripcion}</p>
+              <button className="delete-btn" onClick={() => borrarEjercicio(index)}>
+                🗑️ Borrar
+              </button>
             </div>
           ))}
         </section>

@@ -1,5 +1,3 @@
-/* --- Overrides con sistema de diseño global --- */
-/* Tipografía y colores base */
 body {
   font-family: var(--font-sans);
   background: var(--color-bg);
@@ -191,6 +189,60 @@ section { border-bottom: 1px solid var(--color-border); }
   border: none;
 }
 .friends-panel form button:hover { background: var(--color-primary-hover); }
+
+.friends-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.friend-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-xs);
+}
+
+.friend-card img {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--color-border);
+}
+
+.friend-info {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.friend-info strong {
+  color: var(--color-text);
+  font-size: 1rem;
+}
+
+.friend-info span {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+}
+
+.remove-friend {
+  background: #ff4757;
+  color: white;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: var(--space-1) var(--space-2);
+  cursor: pointer;
+  font-size: 0.8rem;
+}
+
+.remove-friend:hover {
+  background: #ff3742;
+}
 
 /* Contacto: prevenir desbordes de texto y adaptar los cuadros */
 .section7 .planes-container { display: flex; flex-wrap: wrap; gap: var(--space-4); }

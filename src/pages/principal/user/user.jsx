@@ -53,6 +53,11 @@ export default function User() {
     setNewFriend({ nombre: "", correo: "" });
   };
 
+  const removeFriend = (index) => {
+    const updatedFriends = friends.filter((_, i) => i !== index);
+    setFriends(updatedFriends);
+  };
+
   return (
     <div>
       {/* Header */}
@@ -179,14 +184,20 @@ export default function User() {
           </form>
 
           {friends.length === 0 ? (
-            <p style={{ color: "#aaa" }}>No tienes amigos aún.</p>
+            <p style={{ color: "#aaa", textAlign: "center", padding: "20px" }}>No tienes amigos aún. ¡Agrega algunos!</p>
           ) : (
-            friends.map((amigo, idx) => (
-              <div className="friend" key={`${amigo.correo}-${idx}`}>
-                <img src="/img/perfil.png" alt="" />
-                <a href="#">{amigo.nombre} — {amigo.correo}</a>
-              </div>
-            ))
+            <div className="friends-list">
+              {friends.map((amigo, idx) => (
+                <div className="friend-card" key={`${amigo.correo}-${idx}`}>
+                  <img src="/img/perfil.png" alt="Perfil" />
+                  <div className="friend-info">
+                    <strong>{amigo.nombre}</strong>
+                    <span>{amigo.correo}</span>
+                  </div>
+                  <button className="remove-friend" onClick={() => removeFriend(idx)}>❌</button>
+                </div>
+              ))}
+            </div>
           )}
         </div>
 
@@ -194,7 +205,7 @@ export default function User() {
         <div className="posts-panel">
           <div className="posts-header">
             <h1>Publicaciones</h1>
-            <a href="#">Ver más +</a>
+            <a href="#" onClick={(e) => { e.preventDefault(); navigate("/publicaciones"); }}>Ver más +</a>
           </div>
 
           <div className="posts-grid">

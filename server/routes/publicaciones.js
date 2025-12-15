@@ -7,15 +7,19 @@ const router = express.Router();
 // Crear publicación
 router.post('/', requireAuth, async (req, res) => {
   try {
+    console.log('[POST /publicaciones] Usuario:', req.user);
     const { contenido, imagen_url } = req.body;
+    console.log('[POST /publicaciones] Contenido:', contenido);
     if (!contenido || typeof contenido !== 'string') {
       return res.status(400).json({ message: 'contenido requerido' });
     }
+    console.log('[POST /publicaciones] Insertando: usuario=', req.user.id, 'contenido=', contenido);
     const [result] = await pool.query(
       'INSERT INTO publicaciones (id_usuario, contenido, imagen_url) VALUES (?, ?, ?)',
       [req.user.id, contenido, imagen_url || null]
     );
     const id = result.insertId;
+    console.log('[POST /publicaciones] Insertado con id:', id, 'resultado:', result);
     const [rows] = await pool.query(
       `SELECT p.id_publicacion as id, p.contenido, p.imagen_url, p.created_at,
               u.nombre as autor
@@ -26,8 +30,8 @@ router.post('/', requireAuth, async (req, res) => {
     );
     res.status(201).json(rows[0]);
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: 'Error creando publicación' });
+    console.error('[POST /publicaciones] Error:', err.message, err.code);
+    res.status(500).json({ message: 'Error creando publicación', error: err.message });
   }
 });
 
@@ -146,15 +150,17 @@ router.post('/:id/comentarios', requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const { contenido } = req.body;
+    console.log('[POST /comentarios] postId:', id, 'usuario:', req.user.id, 'contenido:', contenido);
     if (!contenido) return res.status(400).json({ message: 'contenido requerido' });
     const [result] = await pool.query(
       'INSERT INTO comentarios (id_publicacion, id_usuario, contenido) VALUES (?, ?, ?)',
       [id, req.user.id, contenido]
     );
+    console.log('[POST /comentarios] Insertado:', result);
     res.status(201).json({ id: result.insertId, contenido });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: 'Error creando comentario' });
+    console.error('[POST /comentarios] Error:', err.message, err.code);
+    res.status(500).json({ message: 'Error creando comentario', error: err.message });
   }
 });
 
@@ -163,16 +169,19 @@ router.post('/:id/reacciones', requireAuth, async (req, res) => {
   try {
     const id = parseInt(req.params.id, 10);
     const { accion } = req.body; // 'like' | 'unlike'
+    console.log('[POST /reacciones] postId:', id, 'usuario:', req.user.id, 'accion:', accion);
     if (accion === 'unlike') {
-      await pool.query('DELETE FROM reacciones WHERE id_publicacion = ? AND id_usuario = ?', [id, req.user.id]);
+      const [res1] = await pool.query('DELETE FROM reacciones WHERE id_publicacion = ? AND id_usuario = ?', [id, req.user.id]);
+      console.log('[POST /reacciones] DELETE resultado:', res1);
       return res.json({ liked: false });
     }
     // like por defecto
-    await pool.query('INSERT IGNORE INTO reacciones (id_publicacion, id_usuario, tipo) VALUES (?, ?, "like")', [id, req.user.id]);
+    const [res2] = await pool.query('INSERT IGNORE INTO reacciones (id_publicacion, id_usuario, tipo) VALUES (?, ?, "like")', [id, req.user.id]);
+    console.log('[POST /reacciones] INSERT resultado:', res2);
     res.json({ liked: true });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ message: 'Error procesando reacción' });
+    console.error('[POST /reacciones] Error:', err.message, err.code);
+    res.status(500).json({ message: 'Error procesando reacción', error: err.message });
   }
 });
 

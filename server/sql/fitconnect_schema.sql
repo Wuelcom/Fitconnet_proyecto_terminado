@@ -114,6 +114,17 @@ CREATE TABLE comentarios (
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
 );
 
+-- Reacciones
+CREATE TABLE IF NOT EXISTS reacciones (
+    id_usuario INT NOT NULL,
+    id_publicacion INT NOT NULL,
+    tipo ENUM('like') DEFAULT 'like',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (id_usuario, id_publicacion),
+    CONSTRAINT fk_reac_usuario FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario) ON DELETE CASCADE,
+    CONSTRAINT fk_reac_pub FOREIGN KEY (id_publicacion) REFERENCES publicaciones(id_publicacion) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- Logros
 CREATE TABLE logros (
     id_logro INT AUTO_INCREMENT PRIMARY KEY,

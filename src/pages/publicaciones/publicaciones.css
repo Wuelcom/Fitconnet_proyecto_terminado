@@ -1,201 +1,179 @@
-/* Encapsulado de estilos para Publicaciones */
-.publicaciones-page { font-family: var(--font-sans); }
+* {
+  box-sizing: border-box;
+}
 
+body {
+  margin: 0;
+  background: #000;
+  color: #fff;
+}
+
+/* PAGE */
+.publicaciones-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* HEADER */
 .publicaciones-page header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: var(--color-primary);
-  color: #fff;
-  padding: 12px 30px;
-  box-shadow: var(--shadow-sm);
-  border-bottom: 1px solid var(--color-border);
+  padding: 16px;
+  border-bottom: 1px solid #222;
 }
 
-.publicaciones-page .logo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.publicaciones-page .logo img { width: 45px; border-radius: var(--radius-sm); }
-.publicaciones-page header h2 { font-size: 1.8rem; }
-
-.publicaciones-page .perfil {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.publicaciones-page .perfil img {
-  width: 40px;
-  border-radius: 50%;
-  border: 2px solid var(--color-border);
-}
-.publicaciones-page .logout {
-  background: #fff;
-  border: none;
-  border-radius: var(--radius-sm);
-  padding: 6px 12px;
-  cursor: pointer;
-  font-size: 1rem;
-  color: var(--color-primary);
-  box-shadow: var(--shadow-sm);
-}
-
+/* MAIN */
 .publicaciones-page main {
   flex: 1;
   display: grid;
   grid-template-columns: 260px 1fr;
-  gap: 30px;
-  padding: 25px;
-  height: 100%;
+  gap: 20px;
+  padding: 16px;
+  max-width: 100vw;
 }
 
-.publicaciones-page .amigos {
-  background: var(--color-surface);
-  padding: 15px;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  border: 1px solid var(--color-border);
-  height: fit-content;
+/* =====================
+   AMIGOS (CLARO, COMO ANTES)
+===================== */
+.amigos {
+  background: #f9f9f9;
+  color: #000;
+  padding: 14px;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.15);
 }
-.publicaciones-page .amigos h3 {
+
+.amigos h3 {
   text-align: center;
   margin-bottom: 10px;
-  color: var(--color-primary-400);
 }
-.publicaciones-page .amigos ul { list-style: none; }
-.publicaciones-page .amigos li {
+
+.amigos ul {
+  list-style: none;
+  padding: 0;
+}
+
+.amigos li {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px;
-  border-radius: var(--radius-sm);
-  transition: background 0.2s;
-  cursor: pointer;
+  padding: 6px;
 }
-.publicaciones-page .amigos li:hover { background: var(--color-elevated); }
-.publicaciones-page .amigos img { width: 30px; border-radius: 50%; }
 
-.publicaciones-page .publicaciones {
+.amigos img {
+  width: 28px;
+  border-radius: 50%;
+}
+
+/* =====================
+   PUBLICACIONES
+===================== */
+.publicaciones {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+  align-items: center;
 }
 
-.publicaciones-page .nueva-publicacion {
-  align-self: flex-end;
-  background: var(--color-primary);
-  color: #fff;
-  border: none;
-  border-radius: 30px;
-  padding: 8px 18px;
-  cursor: pointer;
-  font-size: 1rem;
-  transition: 0.3s;
-  box-shadow: var(--shadow-sm);
-}
-.publicaciones-page .nueva-publicacion:hover { background: var(--color-primary-600); }
-
-.publicaciones-page .post {
-  background: var(--color-surface);
-  padding: 15px;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  border: 1px solid var(--color-border);
-  transition: 0.2s;
-}
-.publicaciones-page .post:hover { transform: translateY(-4px); }
-.publicaciones-page .post h4 a {
-  color: var(--color-primary-400);
-  font-weight: bold;
-  text-decoration: none;
-}
-.publicaciones-page .post img {
+/* 🔥 POST NEGRO (FORZADO) */
+.post {
   width: 100%;
-  border-radius: var(--radius-sm);
-  margin-top: 10px;
+  max-width: 720px;
+  background-color: #0f0f0f !important;
+  color: #ffffff;
+  padding: 14px;
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.6);
 }
-.publicaciones-page .acciones {
+
+/* POST HEADER */
+.post-header {
   display: flex;
   align-items: center;
   gap: 10px;
-  margin-top: 10px;
 }
-.publicaciones-page .like {
+
+.avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+
+/* TEXTO */
+.texto {
+  margin: 10px 0;
+  line-height: 1.4;
+}
+
+/* FOOTER */
+.post-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.like {
   background: none;
   border: none;
-  font-size: 1.5rem;
+  font-size: 22px;
   cursor: pointer;
-  transition: transform 0.2s;
   color: #ff6b6b;
 }
-.publicaciones-page .like:hover { transform: scale(1.2); }
-.publicaciones-page .like.activo {
-  color: red;
+
+.like.activo {
   transform: scale(1.3);
 }
 
+/* BOTONES */
+.nueva-publicacion,
+.btn {
+  background: #7c3aed;
+  border: none;
+  border-radius: 20px;
+  padding: 8px 14px;
+  color: white;
+  cursor: pointer;
+}
+
+.secondary {
+  background: #444;
+}
+
 /* MODAL */
-.publicaciones-page .modal {
+.modal {
   position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  background: rgba(0,0,0,0.5);
+  inset: 0;
+  background: rgba(0,0,0,0.7);
   display: none;
   justify-content: center;
   align-items: center;
-  z-index: 1000;
-}
-.publicaciones-page .modal-content {
-  background: var(--color-surface);
-  padding: 20px;
-  border-radius: var(--radius-md);
-  width: 400px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  border: 1px solid var(--color-border);
-}
-.publicaciones-page .modal-content textarea {
-  height: 100px;
-  resize: none;
-  padding: 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: #000;
-  color: #fff;
-}
-.publicaciones-page .modal-content input {
-  padding: 8px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-border);
-  background: #000;
-  color: #fff;
-}
-.publicaciones-page .botones-modal {
-  display: flex;
-  justify-content: space-between;
-}
-.publicaciones-page .botones-modal button {
-  padding: 8px 15px;
-  border: none;
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-}
-.publicaciones-page #btn-publicar {
-  background: var(--color-primary);
-  color: #fff;
-}
-.publicaciones-page #btn-cancelar {
-  background: var(--color-elevated);
-  color: var(--color-text);
 }
 
-.publicaciones-page footer {
-  background: var(--color-primary);
-  color: #fff;
-  text-align: center;
-  padding: 10px;
-  font-size: 0.9rem;
-  border-top: 1px solid var(--color-border);
+.modal.open {
+  display: flex;
+}
+
+.modal-content {
+  background: #111;
+  padding: 16px;
+  border-radius: 12px;
+  width: 90%;
+  max-width: 400px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 768px) {
+  .publicaciones-page main {
+    grid-template-columns: 1fr;
+  }
+
+  .amigos {
+    order: 2;
+  }
+
+  .publicaciones {
+    order: 1;
+  }
 }
